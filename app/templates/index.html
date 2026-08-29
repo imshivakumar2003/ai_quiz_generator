@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+
+{% block title %}AssessIQ - AI-Powered Quiz & Assessment Generator{% endblock %}
+
+{% block content %}
+<div class="hero-section">
+    <div class="hero-badge">
+        <i class="fa-solid fa-sparkles"></i> Next-Gen Candidate Evaluation Engine
+    </div>
+    <h1 class="hero-title">
+        Transform Any Document into <span class="gradient-text">Rigorous Assessments</span> in Seconds
+    </h1>
+    <p class="hero-subtitle">
+        Upload PDF, DOCX, or TXT curriculum, technical docs, or training guides. 
+        Our isolated RAG pipeline with ChromaDB and Ollama LLM extracts semantic context to generate hallucination-free, high-quality MCQs.
+    </p>
+
+    <div class="hero-cta-group">
+        <a href="{{ url_for('documents.upload_document') }}" class="btn btn-primary btn-lg">
+            <i class="fa-solid fa-arrow-up-from-bracket"></i> Upload Document
+        </a>
+        <a href="{{ url_for('main.dashboard') }}" class="btn btn-secondary btn-lg">
+            <i class="fa-solid fa-gauge-high"></i> Open Dashboard
+        </a>
+    </div>
+
+    <!-- Features Grid -->
+    <div class="grid-3 feature-cards mt-5">
+        <div class="feature-card">
+            <div class="feature-icon"><i class="fa-solid fa-file-shield"></i></div>
+            <h3>Multi-Format Ingestion</h3>
+            <p>Native parsing for PDFs with structure preservation, Word DOCX paragraph extraction, and plain text normalization with metadata tracking.</p>
+        </div>
+
+        <div class="feature-card">
+            <div class="feature-icon"><i class="fa-solid fa-database"></i></div>
+            <h3>Persistent RAG with ChromaDB</h3>
+            <p>Chunked semantic embeddings stored in local Chroma collections preventing cross-document contamination and ensuring grounded questions.</p>
+        </div>
+
+        <div class="feature-card">
+            <div class="feature-icon"><i class="fa-solid fa-list-check"></i></div>
+            <h3>Psychometric Quality & Schema Validation</h3>
+            <p>Pydantic-guaranteed JSON output with 4 balanced distractors, unambiguous single answers, and pedagogical explanations.</p>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,97 @@
+{% extends "base.html" %}
+
+{% block title %}Document Library - AssessIQ{% endblock %}
+
+{% block content %}
+<div class="page-header flex-between">
+    <div>
+        <h1 class="page-title">Document Library</h1>
+        <p class="page-subtitle">Manage uploaded source materials and their vector index states.</p>
+    </div>
+    <div class="header-actions">
+        <a href="{{ url_for('documents.upload_document') }}" class="btn btn-primary">
+            <i class="fa-solid fa-plus"></i> Upload Document
+        </a>
+    </div>
+</div>
+
+<div class="card p-0">
+    {% if documents %}
+    <div class="table-responsive">
+        <table class="table">
+            <thead>
+                <tr>
+                    <th>Document Name</th>
+                    <th>Format</th>
+                    <th>File Size</th>
+                    <th>Vector Chunks</th>
+                    <th>Status</th>
+                    <th>Uploaded Date</th>
+                    <th class="text-right">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for doc in documents %}
+                <tr>
+                    <td>
+                        <div class="file-name-cell">
+                            <i class="fa-solid {% if doc.file_type == 'pdf' %}fa-file-pdf text-red{% elif doc.file_type == 'docx' %}fa-file-word text-blue{% else %}fa-file-lines text-muted{% endif %} file-icon"></i>
+                            <div>
+                                <a href="{{ url_for('documents.view_document', doc_id=doc.id) }}" class="doc-title-link font-medium">
+                                    {{ doc.original_filename }}
+                                </a>
+                                {% if doc.error_message %}
+                                <div class="text-xs text-danger mt-1">{{ doc.error_message }}</div>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </td>
+                    <td><span class="badge badge-subtle">{{ doc.file_type|upper }}</span></td>
+                    <td>{{ doc.formatted_size }}</td>
+                    <td>
+                        <span class="font-mono text-sm">{{ doc.chunk_count }}</span>
+                    </td>
+                    <td>
+                        {% if doc.processing_status == 'indexed' %}
+                        <span class="badge badge-success"><i class="fa-solid fa-circle-check"></i> Indexed</span>
+                        {% elif doc.processing_status == 'processing' %}
+                        <span class="badge badge-warning"><i class="fa-solid fa-spinner fa-spin"></i> Processing</span>
+                        {% else %}
+                        <span class="badge badge-danger"><i class="fa-solid fa-triangle-exclamation"></i> Failed</span>
+                        {% endif %}
+                    </td>
+                    <td class="text-sm text-muted">{{ doc.created_at.strftime('%Y-%m-%d %H:%M') }}</td>
+                    <td class="text-right">
+                        <div class="actions-group">
+                            {% if doc.processing_status == 'indexed' %}
+                            <a href="{{ url_for('quizzes.generate_quiz_view', doc_id=doc.id) }}" class="btn btn-xs btn-primary" title="Generate Quiz">
+                                <i class="fa-solid fa-wand-magic-sparkles"></i> Quiz
+                            </a>
+                            {% endif %}
+                            <a href="{{ url_for('documents.view_document', doc_id=doc.id) }}" class="btn btn-xs btn-outline" title="Inspect Chunks">
+                                <i class="fa-solid fa-eye"></i>
+                            </a>
+                            <form action="{{ url_for('documents.delete_document', doc_id=doc.id) }}" method="POST" class="inline-form" onsubmit="return confirm('Are you sure you want to delete this document and all its embeddings?');">
+                                <button type="submit" class="btn btn-xs btn-danger-outline" title="Delete Document">
+                                    <i class="fa-solid fa-trash-can"></i>
+                                </button>
+                            </form>
+                        </div>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <div class="empty-state py-5">
+        <div class="empty-icon"><i class="fa-solid fa-folder-open"></i></div>
+        <h3>No documents found</h3>
+        <p>Upload a PDF, DOCX, or TXT file to index into the vector store.</p>
+        <a href="{{ url_for('documents.upload_document') }}" class="btn btn-primary mt-3">
+            <i class="fa-solid fa-cloud-arrow-up"></i> Upload Document Now
+        </a>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

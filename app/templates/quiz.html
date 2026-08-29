@@ -1,0 +1,132 @@
+{% extends "base.html" %}
+
+{% block title %}{{ quiz.title }} - Candidate Assessment{% endblock %}
+
+{% block content %}
+<div class="max-w-4xl mx-auto quiz-runner-container">
+
+    <!-- Top Header Bar -->
+    <div class="quiz-header-card card p-4 mb-4">
+        <div class="flex-between align-center">
+            <div>
+                <span class="badge badge-{{ quiz.difficulty }} mb-1">{{ quiz.difficulty|capitalize }} Assessment</span>
+                <h1 class="quiz-title">{{ quiz.title }}</h1>
+                <p class="quiz-meta text-muted text-sm">
+                    Source: <strong>{{ quiz.document.original_filename if quiz.document else 'Uploaded Document' }}</strong> &bull;
+                    {{ quiz.question_count }} Questions &bull;
+                    Passing score: {{ passing_score }}%
+                </p>
+            </div>
+            <div class="quiz-timer-box">
+                <i class="fa-regular fa-clock text-primary"></i>
+                <span id="quizTimer" class="timer-digits">00:00</span>
+            </div>
+        </div>
+
+        <!-- Progress Bar & Question Palette -->
+        <div class="quiz-progress-section mt-4">
+            <div class="flex-between text-xs text-muted mb-1">
+                <span>Progress: <strong id="answeredCount">0</strong> / {{ quiz.question_count }} answered</span>
+                <span id="progressPercent">0%</span>
+            </div>
+            <div class="progress-bar-container">
+                <div class="progress-bar-fill" id="quizProgressBar" style="width: 0%;"></div>
+            </div>
+
+            <!-- Question Number Jump Palette -->
+            <div class="question-palette mt-3" id="questionPalette">
+                {% for q in quiz.questions %}
+                <button type="button" class="palette-btn {% if loop.first %}active{% endif %}" data-index="{{ loop.index0 }}">
+                    {{ loop.index }}
+                </button>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+
+    <!-- Main Quiz Form -->
+    <form id="quizForm" action="{{ url_for('quizzes.submit_quiz', quiz_id=quiz.id) }}" method="POST">
+        <input type="hidden" name="time_taken_seconds" id="timeTakenInput" value="0">
+
+        <!-- Candidate Name Input -->
+        <div class="card p-3 mb-4 candidate-box">
+            <div class="form-group flex-row-sm align-center">
+                <label for="candidateName" class="form-label mb-0 mr-3 text-nowrap font-medium">
+                    <i class="fa-solid fa-user-pen text-primary"></i> Candidate Name:
+                </label>
+                <input type="text" name="candidate_name" id="candidateName" class="form-control" value="Candidate" required>
+            </div>
+        </div>
+
+        <!-- Questions Container (Single-Question Interactive Slider) -->
+        <div class="questions-wrapper">
+            {% for q in quiz.questions %}
+            <div class="question-card card p-4 {% if not loop.first %}hidden{% endif %}" id="questionCard_{{ loop.index0 }}" data-qid="{{ q.id }}">
+                <div class="question-header flex-between">
+                    <span class="question-pill">Question {{ loop.index }} of {{ quiz.question_count }}</span>
+                    {% if q.source %}
+                    <span class="text-xs text-muted source-tag"><i class="fa-solid fa-bookmark"></i> {{ q.source }}</span>
+                    {% endif %}
+                </div>
+
+                <h3 class="question-text mt-3">{{ q.question_text }}</h3>
+
+                <!-- Options List -->
+                <div class="options-group mt-4">
+                    {% for opt in q.options %}
+                    <label class="option-item" for="opt_{{ q.id }}_{{ loop.index0 }}">
+                        <input type="radio" name="q_{{ q.id }}" id="opt_{{ q.id }}_{{ loop.index0 }}" value="{{ opt }}" class="option-radio">
+                        <span class="option-custom-indicator">{{ ['A', 'B', 'C', 'D', 'E', 'F'][loop.index0] }}</span>
+                        <span class="option-label-text">{{ opt }}</span>
+                    </label>
+                    {% endfor %}
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+
+        <!-- Navigation Controls -->
+        <div class="card p-3 mt-4 flex-between quiz-controls">
+            <button type="button" id="prevBtn" class="btn btn-outline" disabled>
+                <i class="fa-solid fa-arrow-left"></i> Previous
+            </button>
+
+            <div class="view-toggle">
+                <button type="button" id="toggleViewBtn" class="btn btn-subtle btn-xs" title="Toggle between single question and all questions">
+                    <i class="fa-solid fa-list"></i> View All Questions
+                </button>
+            </div>
+
+            <div>
+                <button type="button" id="nextBtn" class="btn btn-secondary">
+                    Next <i class="fa-solid fa-arrow-right"></i>
+                </button>
+                <button type="submit" id="submitQuizBtn" class="btn btn-primary hidden">
+                    <i class="fa-solid fa-paper-plane"></i> Submit Assessment
+                </button>
+            </div>
+        </div>
+    </form>
+</div>
+
+<!-- Submit Confirmation Modal -->
+<div id="submitConfirmModal" class="modal-overlay hidden">
+    <div class="modal-card">
+        <div class="modal-icon-header warning">
+            <i class="fa-solid fa-circle-question"></i>
+        </div>
+        <h3 class="modal-title">Submit Assessment?</h3>
+        <p class="text-sm text-muted mt-2" id="submitModalWarning">
+            You have answered all questions. Are you ready to submit for scoring?
+        </p>
+        <div class="modal-actions mt-4">
+            <button type="button" class="btn btn-outline" id="cancelSubmitBtn">Review Answers</button>
+            <button type="button" class="btn btn-primary" id="confirmSubmitBtn">Yes, Submit Now</button>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{{ url_for('static', filename='js/quiz.js') }}"></script>
+{% endblock %}

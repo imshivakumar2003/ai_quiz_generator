@@ -1,0 +1,183 @@
+{% extends "base.html" %}
+
+{% block title %}Assessment History & Archives - AssessIQ{% endblock %}
+
+{% block content %}
+<div class="page-header flex-between">
+    <div>
+        <h1 class="page-title">Assessment History & Archives</h1>
+        <p class="page-subtitle">Track candidate performance records, reattempt generated quizzes, and manage archives.</p>
+    </div>
+    <div class="header-actions">
+        <a href="{{ url_for('quizzes.generate_quiz_view') }}" class="btn btn-primary">
+            <i class="fa-solid fa-wand-magic-sparkles"></i> New Assessment
+        </a>
+    </div>
+</div>
+
+<!-- Tabs for Attempts vs Quizzes -->
+<div class="tabs-container mb-4">
+    <button class="tab-button {% if view_mode != 'quizzes' %}active{% endif %}" onclick="switchHistoryTab('attemptsTab', this)">
+        <i class="fa-solid fa-user-check"></i> Candidate Attempts ({{ attempts|length if attempts else 0 }})
+    </button>
+    <button class="tab-button {% if view_mode == 'quizzes' %}active{% endif %}" onclick="switchHistoryTab('quizzesTab', this)">
+        <i class="fa-solid fa-layer-group"></i> Saved Quizzes ({{ quizzes|length if quizzes else 0 }})
+    </button>
+</div>
+
+<!-- Tab 1: Candidate Attempts -->
+<div id="attemptsTab" class="tab-content {% if view_mode == 'quizzes' %}hidden{% endif %}">
+    <div class="card p-0">
+        {% if attempts %}
+        <div class="table-responsive">
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>Candidate</th>
+                        <th>Quiz Title</th>
+                        <th>Score</th>
+                        <th>Status</th>
+                        <th>Time</th>
+                        <th>Date & Time</th>
+                        <th class="text-right">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for attempt in attempts %}
+                    <tr>
+                        <td class="font-medium">{{ attempt.candidate_name }}</td>
+                        <td>
+                            <div class="font-medium text-main">{{ attempt.quiz.title if attempt.quiz else 'Assessment' }}</div>
+                            <div class="text-xs text-muted">
+                                {% if attempt.quiz and attempt.quiz.document %}
+                                Source: {{ attempt.quiz.document.original_filename }}
+                                {% endif %}
+                            </div>
+                        </td>
+                        <td>
+                            <strong class="text-main">{{ "%.1f"|format(attempt.score_percentage) }}%</strong>
+                            <span class="text-xs text-muted ml-1">({{ attempt.correct_answers }}/{{ attempt.total_questions }})</span>
+                        </td>
+                        <td>
+                            {% if attempt.passed %}
+                            <span class="badge badge-success"><i class="fa-solid fa-circle-check"></i> Passed</span>
+                            {% else %}
+                            <span class="badge badge-danger"><i class="fa-solid fa-circle-xmark"></i> Failed</span>
+                            {% endif %}
+                        </td>
+                        <td class="text-sm text-muted">{{ attempt.time_taken_formatted }}</td>
+                        <td class="text-sm text-muted">{{ attempt.created_at.strftime('%Y-%m-%d %H:%M') }}</td>
+                        <td class="text-right">
+                            <div class="actions-group">
+                                <a href="{{ url_for('results.view_result', attempt_id=attempt.id) }}" class="btn btn-xs btn-outline">
+                                    <i class="fa-solid fa-chart-simple"></i> Report
+                                </a>
+                                {% if attempt.quiz %}
+                                <a href="{{ url_for('quizzes.take_quiz', quiz_id=attempt.quiz_id) }}" class="btn btn-xs btn-primary" title="Reattempt this quiz">
+                                    <i class="fa-solid fa-rotate-right"></i>
+                                </a>
+                                {% endif %}
+                                <form action="{{ url_for('history.delete_attempt_view', attempt_id=attempt.id) }}" method="POST" class="inline-form" onsubmit="return confirm('Delete this attempt record?');">
+                                    <button type="submit" class="btn btn-xs btn-danger-outline" title="Delete record">
+                                        <i class="fa-solid fa-trash-can"></i>
+                                    </button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="empty-state py-5">
+            <div class="empty-icon"><i class="fa-solid fa-clipboard-question"></i></div>
+            <h3>No assessment attempts recorded</h3>
+            <p>Complete an assessment to view scores and analytics here.</p>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<!-- Tab 2: Saved Quizzes -->
+<div id="quizzesTab" class="tab-content {% if view_mode != 'quizzes' %}hidden{% endif %}">
+    <div class="card p-0">
+        {% if quizzes %}
+        <div class="table-responsive">
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>Assessment Title</th>
+                        <th>Source Document</th>
+                        <th>Difficulty</th>
+                        <th>Questions</th>
+                        <th>Attempts</th>
+                        <th>Created</th>
+                        <th class="text-right">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for quiz in quizzes %}
+                    <tr>
+                        <td>
+                            <div class="font-medium text-main">{{ quiz.title }}</div>
+                            {% if quiz.topic %}
+                            <div class="text-xs text-primary"><i class="fa-solid fa-tag"></i> {{ quiz.topic }}</div>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <span class="text-sm text-muted">
+                                {{ quiz.document.original_filename if quiz.document else 'Custom Document' }}
+                            </span>
+                        </td>
+                        <td>
+                            <span class="badge badge-{{ quiz.difficulty }}">{{ quiz.difficulty|capitalize }}</span>
+                        </td>
+                        <td>
+                            <span class="badge badge-subtle">{{ quiz.question_count }} Qs</span>
+                        </td>
+                        <td>
+                            <span class="font-mono text-sm">{{ quiz.attempts.count() }}</span>
+                        </td>
+                        <td class="text-sm text-muted">{{ quiz.created_at.strftime('%Y-%m-%d') }}</td>
+                        <td class="text-right">
+                            <div class="actions-group">
+                                <a href="{{ url_for('quizzes.take_quiz', quiz_id=quiz.id) }}" class="btn btn-xs btn-primary">
+                                    <i class="fa-solid fa-play"></i> Start
+                                </a>
+                                <form action="{{ url_for('quizzes.delete_quiz_view', quiz_id=quiz.id) }}" method="POST" class="inline-form" onsubmit="return confirm('Delete this quiz and all its past attempts?');">
+                                    <button type="submit" class="btn btn-xs btn-danger-outline" title="Delete quiz">
+                                        <i class="fa-solid fa-trash-can"></i>
+                                    </button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="empty-state py-5">
+            <div class="empty-icon"><i class="fa-solid fa-file-circle-question"></i></div>
+            <h3>No quizzes generated yet</h3>
+            <p>Generate a quiz from any uploaded document to populate your question bank.</p>
+            <a href="{{ url_for('quizzes.generate_quiz_view') }}" class="btn btn-primary mt-3">
+                <i class="fa-solid fa-wand-magic-sparkles"></i> Generate Quiz
+            </a>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function switchHistoryTab(tabId, btn) {
+    document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
+    document.querySelectorAll('.tab-button').forEach(el => el.classList.remove('active'));
+    document.getElementById(tabId).classList.remove('hidden');
+    btn.classList.add('active');
+}
+</script>
+{% endblock %}

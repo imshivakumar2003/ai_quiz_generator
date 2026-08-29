@@ -1,0 +1,89 @@
+{% extends "base.html" %}
+
+{% block title %}Upload Document - AssessIQ{% endblock %}
+
+{% block content %}
+<div class="max-w-2xl mx-auto">
+    <div class="page-header text-center">
+        <h1 class="page-title">Upload Knowledge Document</h1>
+        <p class="page-subtitle">Upload training manuals, textbooks, or job specs. We'll parse and index the content into ChromaDB vector memory for grounded question generation.</p>
+    </div>
+
+    <div class="card p-4">
+        <!-- Drag & Drop Upload Zone -->
+        <form id="uploadForm" action="{{ url_for('documents.upload_document') }}" method="POST" enctype="multipart/form-data">
+            <div class="drop-zone" id="dropZone">
+                <div class="drop-icon">
+                    <i class="fa-solid fa-cloud-arrow-up"></i>
+                </div>
+                <h3 class="drop-title">Drag and drop your file here</h3>
+                <p class="drop-desc">or click to browse from your computer</p>
+
+                <div class="file-formats-pills mt-3">
+                    <span class="pill"><i class="fa-solid fa-file-pdf"></i> PDF</span>
+                    <span class="pill"><i class="fa-solid fa-file-word"></i> DOCX</span>
+                    <span class="pill"><i class="fa-solid fa-file-lines"></i> TXT</span>
+                    <span class="pill text-muted">Up to 16 MB</span>
+                </div>
+
+                <input type="file" name="file" id="fileInput" class="file-input-hidden" accept=".pdf,.docx,.txt" required>
+            </div>
+
+            <!-- Selected File Info Preview -->
+            <div id="filePreview" class="file-preview-card hidden">
+                <div class="file-info-row">
+                    <div class="file-icon-box" id="fileTypeIcon">
+                        <i class="fa-solid fa-file"></i>
+                    </div>
+                    <div class="file-details">
+                        <span class="file-name" id="fileName">document.pdf</span>
+                        <span class="file-size text-muted" id="fileSize">0 KB</span>
+                    </div>
+                    <button type="button" class="btn-icon" id="removeFileBtn" title="Remove selected file">
+                        <i class="fa-solid fa-xmark"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Progress & Stage Feedback -->
+            <div id="processingSection" class="processing-section hidden">
+                <div class="progress-bar-container">
+                    <div class="progress-bar-fill" id="progressBar"></div>
+                </div>
+                <div class="progress-steps mt-3">
+                    <div class="step-item" id="step1">
+                        <span class="step-dot"></span>
+                        <span class="step-text">Uploading file</span>
+                    </div>
+                    <div class="step-item" id="step2">
+                        <span class="step-dot"></span>
+                        <span class="step-text">Extracting & cleaning text</span>
+                    </div>
+                    <div class="step-item" id="step3">
+                        <span class="step-dot"></span>
+                        <span class="step-text">Generating ChromaDB embeddings</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="form-actions mt-4">
+                <button type="submit" id="submitUploadBtn" class="btn btn-primary btn-block btn-lg" disabled>
+                    <i class="fa-solid fa-arrow-up-from-bracket"></i> Upload & Process Document
+                </button>
+            </div>
+        </form>
+    </div>
+
+    <!-- Info Box -->
+    <div class="info-card mt-4">
+        <div class="info-card-icon"><i class="fa-solid fa-shield-halved"></i></div>
+        <div class="info-card-text">
+            <strong>Security & Privacy:</strong> Documents are parsed safely on your local machine. Text chunks and embeddings are stored isolated in your local persistent ChromaDB collection.
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{{ url_for('static', filename='js/upload.js') }}"></script>
+{% endblock %}

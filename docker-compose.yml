@@ -1,0 +1,37 @@
+version: '3.8'
+
+services:
+  # AI Quiz Generator Web Application
+  web:
+    build: .
+    container_name: assessiq_quiz_generator
+    ports:
+      - "5000:5000"
+    environment:
+      - FLASK_ENV=production
+      - SECRET_KEY=prod-secret-change-this-random-key-987654321
+      - OLLAMA_BASE_URL=http://ollama:11434
+      - OLLAMA_MODEL=llama3.2
+      - EMBEDDING_MODEL=all-minilm
+      - CHROMA_PERSIST_DIRECTORY=data/chroma
+      - UPLOAD_FOLDER=data/uploads
+      - MAX_CONTENT_LENGTH=16777216
+      - PASSING_SCORE=70
+    volumes:
+      - ./data:/app/data
+    depends_on:
+      - ollama
+    restart: unless-stopped
+
+  # Local Ollama AI Inference Engine
+  ollama:
+    image: ollama/ollama:latest
+    container_name: assessiq_ollama
+    ports:
+      - "11434:11434"
+    volumes:
+      - ollama_models:/root/.ollama
+    restart: unless-stopped
+
+volumes:
+  ollama_models:

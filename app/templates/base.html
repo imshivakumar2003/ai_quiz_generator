@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}AI Quiz Generator - Candidate Assessment Platform{% endblock %}</title>
+    <!-- Modern Google Font & Icons -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <!-- FontAwesome 6 Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <!-- Custom Stylesheet -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    {% block extra_css %}{% endblock %}
+</head>
+<body class="bg-surface">
+
+    <!-- Top Navigation Bar -->
+    <header class="navbar-wrapper">
+        <div class="container navbar">
+            <a href="{{ url_for('main.dashboard') }}" class="brand-logo">
+                <div class="logo-icon">
+                    <i class="fa-solid fa-brain-circuit"></i>
+                </div>
+                <div class="brand-text">
+                    <span class="brand-name">AssessIQ</span>
+                    <span class="brand-badge">AI RAG</span>
+                </div>
+            </a>
+
+            <nav class="nav-links">
+                <a href="{{ url_for('main.dashboard') }}" class="nav-link {% if request.endpoint == 'main.dashboard' %}active{% endif %}">
+                    <i class="fa-solid fa-gauge-high"></i> Dashboard
+                </a>
+                <a href="{{ url_for('documents.list_documents') }}" class="nav-link {% if request.endpoint and 'documents' in request.endpoint %}active{% endif %}">
+                    <i class="fa-solid fa-folder-open"></i> Documents
+                </a>
+                <a href="{{ url_for('quizzes.generate_quiz_view') }}" class="nav-link {% if request.endpoint == 'quizzes.generate_quiz_view' %}active{% endif %}">
+                    <i class="fa-solid fa-wand-magic-sparkles"></i> Generate Quiz
+                </a>
+                <a href="{{ url_for('history.history_view') }}" class="nav-link {% if request.endpoint and ('history' in request.endpoint or request.endpoint == 'quizzes.list_quizzes') %}active{% endif %}">
+                    <i class="fa-solid fa-clock-rotate-left"></i> History
+                </a>
+            </nav>
+
+            <div class="nav-actions">
+                <!-- Ollama Status Badge -->
+                {% if ollama_health.available %}
+                <div class="status-indicator online" title="Ollama connected: {{ configured_model }}">
+                    <span class="pulse-dot"></span>
+                    <span class="status-text"><i class="fa-solid fa-microchip"></i> {{ configured_model }}</span>
+                </div>
+                {% else %}
+                <div class="status-indicator offline" title="Ollama server offline at {{ ollama_health.base_url }}">
+                    <span class="pulse-dot red"></span>
+                    <span class="status-text"><i class="fa-solid fa-triangle-exclamation"></i> Ollama Offline</span>
+                </div>
+                {% endif %}
+
+                <a href="{{ url_for('documents.upload_document') }}" class="btn btn-primary btn-sm">
+                    <i class="fa-solid fa-arrow-up-from-bracket"></i> Upload Doc
+                </a>
+            </div>
+        </div>
+    </header>
+
+    <!-- Global Offline Notice if Ollama is unreachable -->
+    {% if not ollama_health.available %}
+    <div class="alert-banner warning">
+        <div class="container banner-content">
+            <i class="fa-solid fa-triangle-exclamation"></i>
+            <span>
+                <strong>Ollama is currently offline.</strong> Ensure Ollama is running (`ollama serve`) with model <code>{{ configured_model }}</code> for question generation. You can still manage documents and view past assessments.
+            </span>
+            <a href="https://ollama.com" target="_blank" class="banner-link">Setup Guide &rarr;</a>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Flash Message Container -->
+    <div class="container toast-container" id="toastContainer">
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for category, message in messages %}
+                <div class="alert-box alert-{{ category }}">
+                    <div class="alert-icon">
+                        {% if category == 'success' %}
+                            <i class="fa-solid fa-circle-check"></i>
+                        {% elif category == 'danger' %}
+                            <i class="fa-solid fa-circle-xmark"></i>
+                        {% elif category == 'info' %}
+                            <i class="fa-solid fa-circle-info"></i>
+                        {% else %}
+                            <i class="fa-solid fa-triangle-exclamation"></i>
+                        {% endif %}
+                    </div>
+                    <div class="alert-text">{{ message }}</div>
+                    <button class="alert-close" onclick="this.parentElement.remove()">&times;</button>
+                </div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+    </div>
+
+    <!-- Main Content Area -->
+    <main class="main-content">
+        <div class="container">
+            {% block content %}{% endblock %}
+        </div>
+    </main>
+
+    <!-- Footer -->
+    <footer class="app-footer">
+        <div class="container footer-content">
+            <div class="footer-left">
+                <div class="logo-icon sm"><i class="fa-solid fa-brain-circuit"></i></div>
+                <span>AssessIQ AI Assessment Engine &copy; 2026. Production RAG Architecture.</span>
+            </div>
+            <div class="footer-right">
+                <span class="tech-pill"><i class="fa-brands fa-python"></i> Python 3.13</span>
+                <span class="tech-pill"><i class="fa-solid fa-cube"></i> ChromaDB</span>
+                <span class="tech-pill"><i class="fa-solid fa-robot"></i> Ollama RAG</span>
+            </div>
+        </div>
+    </footer>
+
+    <!-- Core App Scripts -->
+    <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+    {% block extra_js %}{% endblock %}
+</body>
+</html>

@@ -1,0 +1,88 @@
+{% extends "base.html" %}
+
+{% block title %}{{ document.original_filename }} - Document Details{% endblock %}
+
+{% block content %}
+<div class="page-header flex-between">
+    <div>
+        <div class="breadcrumbs mb-2">
+            <a href="{{ url_for('documents.list_documents') }}">&larr; Back to Document Library</a>
+        </div>
+        <h1 class="page-title">{{ document.original_filename }}</h1>
+        <p class="page-subtitle">Indexed into ChromaDB Vector Store &bull; {{ document.chunk_count }} semantic chunks</p>
+    </div>
+    <div class="header-actions">
+        <form action="{{ url_for('documents.reindex_document', doc_id=document.id) }}" method="POST" class="inline-form">
+            <button type="submit" class="btn btn-secondary">
+                <i class="fa-solid fa-arrows-rotate"></i> Re-Index
+            </button>
+        </form>
+        <a href="{{ url_for('quizzes.generate_quiz_view', doc_id=document.id) }}" class="btn btn-primary">
+            <i class="fa-solid fa-wand-magic-sparkles"></i> Generate Assessment
+        </a>
+    </div>
+</div>
+
+<!-- Metadata Cards Grid -->
+<div class="grid-4 metrics-grid mb-4">
+    <div class="metric-card">
+        <div class="metric-icon blue"><i class="fa-solid fa-file"></i></div>
+        <div class="metric-info">
+            <span class="metric-label">File Type</span>
+            <h3 class="metric-val text-uppercase">{{ document.file_type }}</h3>
+        </div>
+    </div>
+    <div class="metric-card">
+        <div class="metric-icon green"><i class="fa-solid fa-hard-drive"></i></div>
+        <div class="metric-info">
+            <span class="metric-label">File Size</span>
+            <h3 class="metric-val">{{ document.formatted_size }}</h3>
+        </div>
+    </div>
+    <div class="metric-card">
+        <div class="metric-icon purple"><i class="fa-solid fa-layer-group"></i></div>
+        <div class="metric-info">
+            <span class="metric-label">Chroma Chunks</span>
+            <h3 class="metric-val">{{ document.chunk_count }}</h3>
+        </div>
+    </div>
+    <div class="metric-card">
+        <div class="metric-icon amber"><i class="fa-solid fa-file-signature"></i></div>
+        <div class="metric-info">
+            <span class="metric-label">Quizzes Created</span>
+            <h3 class="metric-val">{{ document.quizzes.count() }}</h3>
+        </div>
+    </div>
+</div>
+
+<!-- Chunks Viewer -->
+<div class="card">
+    <div class="card-header flex-between">
+        <h3 class="card-title"><i class="fa-solid fa-cubes-stacked text-primary"></i> Vector Chunks & Embeddings Context</h3>
+        <span class="badge badge-subtle">{{ chunks|length }} Chunks in Memory</span>
+    </div>
+    <div class="card-body">
+        {% if chunks %}
+        <div class="chunks-list">
+            {% for chunk in chunks %}
+            <div class="chunk-item">
+                <div class="chunk-header">
+                    <span class="chunk-badge">Chunk #{{ chunk.chunk_index + 1 }}</span>
+                    <span class="chunk-meta text-muted">
+                        Page {{ chunk.metadata.page }} &bull; {{ chunk.text|length }} characters &bull; {{ chunk.metadata.word_count }} words
+                    </span>
+                </div>
+                <div class="chunk-text">
+                    {{ chunk.text }}
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+        {% else %}
+        <div class="empty-state py-4">
+            <p>No chunks found for this document. Try clicking <strong>Re-Index</strong> to re-extract text.</p>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

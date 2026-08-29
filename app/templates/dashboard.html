@@ -1,0 +1,238 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard - AssessIQ Assessment Platform{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Assessment Dashboard</h1>
+        <p class="page-subtitle">Overview of uploaded knowledge bases, generated candidate assessments, and test results.</p>
+    </div>
+    <div class="header-actions">
+        <a href="{{ url_for('documents.upload_document') }}" class="btn btn-secondary">
+            <i class="fa-solid fa-cloud-arrow-up"></i> Upload Document
+        </a>
+        <a href="{{ url_for('quizzes.generate_quiz_view') }}" class="btn btn-primary">
+            <i class="fa-solid fa-wand-magic-sparkles"></i> Generate New Quiz
+        </a>
+    </div>
+</div>
+
+<!-- Metrics Cards -->
+<div class="grid-4 metrics-grid">
+    <div class="metric-card">
+        <div class="metric-icon blue"><i class="fa-solid fa-file-lines"></i></div>
+        <div class="metric-info">
+            <span class="metric-label">Indexed Documents</span>
+            <h2 class="metric-val">{{ total_docs }}</h2>
+        </div>
+    </div>
+
+    <div class="metric-card">
+        <div class="metric-icon purple"><i class="fa-solid fa-file-circle-question"></i></div>
+        <div class="metric-info">
+            <span class="metric-label">Total Quizzes</span>
+            <h2 class="metric-val">{{ total_quizzes }}</h2>
+        </div>
+    </div>
+
+    <div class="metric-card">
+        <div class="metric-icon green"><i class="fa-solid fa-user-check"></i></div>
+        <div class="metric-info">
+            <span class="metric-label">Candidate Attempts</span>
+            <h2 class="metric-val">{{ total_attempts }}</h2>
+        </div>
+    </div>
+
+    <div class="metric-card">
+        <div class="metric-icon amber"><i class="fa-solid fa-chart-line"></i></div>
+        <div class="metric-info">
+            <span class="metric-label">Average Score</span>
+            <h2 class="metric-val">{{ avg_score }}%</h2>
+        </div>
+    </div>
+</div>
+
+<!-- Main Content Columns -->
+<div class="grid-2 dashboard-columns mt-4">
+    <!-- Left: Recent Documents -->
+    <div class="card">
+        <div class="card-header flex-between">
+            <div class="card-title-group">
+                <i class="fa-solid fa-folder-open text-primary"></i>
+                <h3 class="card-title">Uploaded Documents</h3>
+            </div>
+            <a href="{{ url_for('documents.list_documents') }}" class="card-link">View All ({{ total_docs }}) &rarr;</a>
+        </div>
+        <div class="card-body p-0">
+            {% if recent_documents %}
+            <div class="table-responsive">
+                <table class="table">
+                    <thead>
+                        <tr>
+                            <th>Document</th>
+                            <th>Type / Size</th>
+                            <th>Status</th>
+                            <th class="text-right">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for doc in recent_documents %}
+                        <tr>
+                            <td>
+                                <div class="file-name-cell">
+                                    <i class="fa-solid {% if doc.file_type == 'pdf' %}fa-file-pdf text-red{% elif doc.file_type == 'docx' %}fa-file-word text-blue{% else %}fa-file-lines text-muted{% endif %}"></i>
+                                    <a href="{{ url_for('documents.view_document', doc_id=doc.id) }}" class="doc-link font-medium">
+                                        {{ doc.original_filename }}
+                                    </a>
+                                </div>
+                            </td>
+                            <td>
+                                <span class="badge badge-subtle">{{ doc.file_type|upper }}</span>
+                                <span class="text-xs text-muted ml-1">{{ doc.formatted_size }}</span>
+                            </td>
+                            <td>
+                                {% if doc.processing_status == 'indexed' %}
+                                <span class="badge badge-success"><i class="fa-solid fa-check"></i> {{ doc.chunk_count }} chunks</span>
+                                {% elif doc.processing_status == 'processing' %}
+                                <span class="badge badge-warning"><i class="fa-solid fa-spinner fa-spin"></i> Processing</span>
+                                {% else %}
+                                <span class="badge badge-danger"><i class="fa-solid fa-triangle-exclamation"></i> Error</span>
+                                {% endif %}
+                            </td>
+                            <td class="text-right">
+                                <a href="{{ url_for('quizzes.generate_quiz_view', doc_id=doc.id) }}" class="btn btn-xs btn-primary" title="Generate Quiz from this Document">
+                                    <i class="fa-solid fa-wand-magic-sparkles"></i> Quiz
+                                </a>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <div class="empty-state">
+                <i class="fa-solid fa-cloud-arrow-up"></i>
+                <p>No documents uploaded yet.</p>
+                <a href="{{ url_for('documents.upload_document') }}" class="btn btn-primary btn-sm mt-2">Upload First Document</a>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Right: Recent Quizzes -->
+    <div class="card">
+        <div class="card-header flex-between">
+            <div class="card-title-group">
+                <i class="fa-solid fa-graduation-cap text-secondary"></i>
+                <h3 class="card-title">Recent Assessments</h3>
+            </div>
+            <a href="{{ url_for('quizzes.list_quizzes') }}" class="card-link">View All ({{ total_quizzes }}) &rarr;</a>
+        </div>
+        <div class="card-body p-0">
+            {% if recent_quizzes %}
+            <div class="table-responsive">
+                <table class="table">
+                    <thead>
+                        <tr>
+                            <th>Assessment Title</th>
+                            <th>Questions</th>
+                            <th>Difficulty</th>
+                            <th class="text-right">Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for quiz in recent_quizzes %}
+                        <tr>
+                            <td>
+                                <div class="font-medium text-main">{{ quiz.title }}</div>
+                                <div class="text-xs text-muted">{{ quiz.created_at.strftime('%b %d, %Y') }}</div>
+                            </td>
+                            <td>
+                                <span class="badge badge-subtle">{{ quiz.question_count }} Qs</span>
+                            </td>
+                            <td>
+                                <span class="badge badge-{{ quiz.difficulty }}">{{ quiz.difficulty|capitalize }}</span>
+                            </td>
+                            <td class="text-right">
+                                <a href="{{ url_for('quizzes.take_quiz', quiz_id=quiz.id) }}" class="btn btn-xs btn-outline">
+                                    <i class="fa-solid fa-play"></i> Start
+                                </a>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <div class="empty-state">
+                <i class="fa-solid fa-file-circle-question"></i>
+                <p>No quizzes generated yet.</p>
+                <a href="{{ url_for('quizzes.generate_quiz_view') }}" class="btn btn-secondary btn-sm mt-2">Create Quiz</a>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<!-- Bottom Row: Recent Candidate Attempts -->
+<div class="card mt-4">
+    <div class="card-header flex-between">
+        <div class="card-title-group">
+            <i class="fa-solid fa-clock-rotate-left text-accent"></i>
+            <h3 class="card-title">Recent Candidate Assessment Attempts</h3>
+        </div>
+        <a href="{{ url_for('history.history_view') }}" class="card-link">Full History &rarr;</a>
+    </div>
+    <div class="card-body p-0">
+        {% if recent_attempts %}
+        <div class="table-responsive">
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>Candidate</th>
+                        <th>Quiz Title</th>
+                        <th>Score</th>
+                        <th>Status</th>
+                        <th>Duration</th>
+                        <th>Completed</th>
+                        <th class="text-right">Report</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for attempt in recent_attempts %}
+                    <tr>
+                        <td class="font-medium">{{ attempt.candidate_name }}</td>
+                        <td>{{ attempt.quiz.title if attempt.quiz else 'Assessment' }}</td>
+                        <td>
+                            <strong>{{ "%.1f"|format(attempt.score_percentage) }}%</strong>
+                            <span class="text-xs text-muted">({{ attempt.correct_answers }}/{{ attempt.total_questions }})</span>
+                        </td>
+                        <td>
+                            {% if attempt.passed %}
+                            <span class="badge badge-success"><i class="fa-solid fa-circle-check"></i> Passed</span>
+                            {% else %}
+                            <span class="badge badge-danger"><i class="fa-solid fa-circle-xmark"></i> Failed</span>
+                            {% endif %}
+                        </td>
+                        <td class="text-sm text-muted">{{ attempt.time_taken_formatted }}</td>
+                        <td class="text-sm text-muted">{{ attempt.created_at.strftime('%b %d, %H:%M') }}</td>
+                        <td class="text-right">
+                            <a href="{{ url_for('results.view_result', attempt_id=attempt.id) }}" class="btn btn-xs btn-outline">
+                                View Report
+                            </a>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="empty-state">
+            <i class="fa-solid fa-clipboard-check"></i>
+            <p>No attempts recorded yet. Take or share a quiz to see candidate performance metrics.</p>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

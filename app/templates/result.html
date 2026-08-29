@@ -1,0 +1,147 @@
+{% extends "base.html" %}
+
+{% block title %}Assessment Result - {{ attempt.quiz.title if attempt.quiz else 'Assessment' }}{% endblock %}
+
+{% block content %}
+<div class="max-w-4xl mx-auto result-page-container">
+
+    <!-- Score Overview Banner Card -->
+    <div class="card result-banner-card {% if attempt.passed %}passed-card{% else %}failed-card{% endif %} p-4 mb-4">
+        <div class="result-banner-grid">
+            <div class="result-score-circle">
+                <div class="circle-inner">
+                    <span class="score-number">{{ "%.0f"|format(attempt.score_percentage) }}%</span>
+                    <span class="score-subtext">Overall Score</span>
+                </div>
+            </div>
+
+            <div class="result-status-info">
+                <div class="status-badge-wrap mb-2">
+                    {% if attempt.passed %}
+                    <span class="badge badge-success badge-lg"><i class="fa-solid fa-circle-check"></i> Passed</span>
+                    {% else %}
+                    <span class="badge badge-danger badge-lg"><i class="fa-solid fa-circle-xmark"></i> Failed</span>
+                    {% endif %}
+                    <span class="text-xs text-muted ml-2">Passing Threshold: {{ passing_score }}%</span>
+                </div>
+
+                <h1 class="result-title">{{ attempt.quiz.title if attempt.quiz else 'Assessment Result' }}</h1>
+                <p class="text-muted text-sm mt-1">
+                    Candidate: <strong>{{ attempt.candidate_name }}</strong> &bull;
+                    Completed: <strong>{{ attempt.created_at.strftime('%B %d, %Y at %H:%M') }}</strong> &bull;
+                    Time: <strong>{{ attempt.time_taken_formatted }}</strong>
+                </p>
+
+                <div class="result-stats-row mt-3">
+                    <div class="stat-box">
+                        <span class="stat-num text-success">{{ attempt.correct_answers }}</span>
+                        <span class="stat-txt">Correct</span>
+                    </div>
+                    <div class="stat-box">
+                        <span class="stat-num text-danger">{{ attempt.incorrect_answers }}</span>
+                        <span class="stat-txt">Incorrect</span>
+                    </div>
+                    <div class="stat-box">
+                        <span class="stat-num">{{ attempt.total_questions }}</span>
+                        <span class="stat-txt">Total Questions</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Quick Action Bar -->
+    <div class="card p-3 mb-4 flex-between align-center">
+        <div class="breadcrumbs">
+            <a href="{{ url_for('history.history_view') }}"><i class="fa-solid fa-clock-rotate-left"></i> View Full History</a>
+        </div>
+        <div class="action-buttons-group">
+            {% if attempt.quiz %}
+            <a href="{{ url_for('quizzes.take_quiz', quiz_id=attempt.quiz_id) }}" class="btn btn-primary btn-sm">
+                <i class="fa-solid fa-rotate-right"></i> Reattempt Assessment
+            </a>
+            {% endif %}
+            <button type="button" class="btn btn-outline btn-sm" onclick="window.print()">
+                <i class="fa-solid fa-print"></i> Print Report
+            </button>
+            <a href="{{ url_for('quizzes.generate_quiz_view') }}" class="btn btn-secondary btn-sm">
+                <i class="fa-solid fa-wand-magic-sparkles"></i> New Quiz
+            </a>
+        </div>
+    </div>
+
+    <!-- Question-by-Question Review Breakdown -->
+    <div class="review-section">
+        <h2 class="section-title mb-3"><i class="fa-solid fa-list-check text-primary"></i> Detailed Question Review</h2>
+
+        {% for ans in attempt.answers %}
+        <div class="card review-card mb-3 {% if ans.is_correct %}correct-card{% else %}incorrect-card{% endif %}">
+            <div class="review-card-header flex-between">
+                <div class="flex-row align-center">
+                    <span class="review-pill {% if ans.is_correct %}pill-correct{% else %}pill-wrong{% endif %}">
+                        {% if ans.is_correct %}
+                        <i class="fa-solid fa-check"></i> Question {{ loop.index }} &bull; Correct
+                        {% else %}
+                        <i class="fa-solid fa-xmark"></i> Question {{ loop.index }} &bull; Incorrect
+                        {% endif %}
+                    </span>
+                </div>
+                {% if ans.question and ans.question.source %}
+                <span class="text-xs text-muted"><i class="fa-solid fa-bookmark"></i> {{ ans.question.source }}</span>
+                {% endif %}
+            </div>
+
+            <div class="review-question-body p-3">
+                <h4 class="question-text">{{ ans.question.question_text if ans.question else 'Question' }}</h4>
+
+                <!-- Options Review -->
+                <div class="review-options mt-3">
+                    {% if ans.question %}
+                    {% for opt in ans.question.options %}
+                    <div class="review-option-item 
+                        {% if opt == ans.correct_answer %}correct-choice{% endif %}
+                        {% if opt == ans.selected_answer and not ans.is_correct %}wrong-choice{% endif %}">
+                        
+                        <div class="choice-indicator">
+                            {% if opt == ans.correct_answer %}
+                                <i class="fa-solid fa-circle-check text-success"></i>
+                            {% elif opt == ans.selected_answer and not ans.is_correct %}
+                                <i class="fa-solid fa-circle-xmark text-danger"></i>
+                            {% else %}
+                                <i class="fa-regular fa-circle text-muted"></i>
+                            {% endif %}
+                        </div>
+
+                        <div class="choice-text">
+                            <span>{{ opt }}</span>
+                            {% if opt == ans.correct_answer %}
+                            <span class="badge badge-success-sm ml-2">Correct Answer</span>
+                            {% endif %}
+                            {% if opt == ans.selected_answer and not ans.is_correct %}
+                            <span class="badge badge-danger-sm ml-2">Your Answer</span>
+                            {% elif opt == ans.selected_answer and ans.is_correct %}
+                            <span class="badge badge-success-sm ml-2">Your Choice</span>
+                            {% endif %}
+                        </div>
+                    </div>
+                    {% endfor %}
+                    {% endif %}
+                </div>
+
+                <!-- Explanation Box -->
+                {% if ans.explanation %}
+                <div class="explanation-box mt-3">
+                    <div class="explanation-header">
+                        <i class="fa-solid fa-lightbulb text-amber"></i>
+                        <strong>Explanation & Grounded Rationale:</strong>
+                    </div>
+                    <p class="explanation-text mt-1">{{ ans.explanation }}</p>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+
+</div>
+{% endblock %}

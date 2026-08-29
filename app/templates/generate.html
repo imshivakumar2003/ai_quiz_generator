@@ -1,0 +1,134 @@
+{% extends "base.html" %}
+
+{% block title %}Generate Assessment - AssessIQ{% endblock %}
+
+{% block content %}
+<div class="max-w-3xl mx-auto">
+    <div class="page-header text-center">
+        <h1 class="page-title">Generate AI Assessment</h1>
+        <p class="page-subtitle">Configure parameters to generate psychometrically grounded Multiple Choice Questions directly from your indexed documents.</p>
+    </div>
+
+    <div class="card p-4">
+        <form id="generateForm" action="{{ url_for('quizzes.generate_quiz_view') }}" method="POST">
+            <!-- Source Document Selection -->
+            <div class="form-group mb-4">
+                <label for="documentSelect" class="form-label font-semibold">
+                    <i class="fa-solid fa-file-lines text-primary"></i> Select Source Document <span class="text-danger">*</span>
+                </label>
+                {% if documents %}
+                <select name="document_id" id="documentSelect" class="form-control form-select" required>
+                    <option value="">-- Choose an indexed document --</option>
+                    {% for doc in documents %}
+                    <option value="{{ doc.id }}" {% if preselected_doc_id == doc.id %}selected{% endif %}>
+                        {{ doc.original_filename }} ({{ doc.chunk_count }} chunks, {{ doc.file_type|upper }})
+                    </option>
+                    {% endfor %}
+                </select>
+                {% else %}
+                <div class="alert-box alert-warning">
+                    <div class="alert-icon"><i class="fa-solid fa-triangle-exclamation"></i></div>
+                    <div class="alert-text">No indexed documents available yet. Please <a href="{{ url_for('documents.upload_document') }}" class="font-bold underline">upload a document first</a>.</div>
+                </div>
+                {% endif %}
+            </div>
+
+            <!-- Quiz Title & Topic -->
+            <div class="grid-2 gap-4 mb-4">
+                <div class="form-group">
+                    <label for="quizTitle" class="form-label">
+                        <i class="fa-solid fa-heading"></i> Assessment Title <span class="text-muted text-xs">(Optional)</span>
+                    </label>
+                    <input type="text" name="title" id="quizTitle" class="form-control" placeholder="e.g. Distributed Systems Final Evaluation">
+                </div>
+                <div class="form-group">
+                    <label for="quizTopic" class="form-label">
+                        <i class="fa-solid fa-bullseye"></i> Specific Topic / Keyword <span class="text-muted text-xs">(Optional RAG Query)</span>
+                    </label>
+                    <input type="text" name="topic" id="quizTopic" class="form-control" placeholder="e.g. Consensus Algorithms & Raft">
+                </div>
+            </div>
+
+            <!-- Difficulty & Question Count -->
+            <div class="grid-3 gap-4 mb-4">
+                <div class="form-group">
+                    <label class="form-label font-semibold">
+                        <i class="fa-solid fa-gauge"></i> Difficulty Level
+                    </label>
+                    <div class="difficulty-radio-group">
+                        <label class="diff-option">
+                            <input type="radio" name="difficulty" value="easy">
+                            <span class="diff-btn diff-easy">Easy</span>
+                        </label>
+                        <label class="diff-option">
+                            <input type="radio" name="difficulty" value="medium" checked>
+                            <span class="diff-btn diff-medium">Medium</span>
+                        </label>
+                        <label class="diff-option">
+                            <input type="radio" name="difficulty" value="hard">
+                            <span class="diff-btn diff-hard">Hard</span>
+                        </label>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label for="questionCount" class="form-label font-semibold">
+                        <i class="fa-solid fa-list-ol"></i> Number of Questions
+                    </label>
+                    <div class="input-range-wrap">
+                        <input type="number" name="question_count" id="questionCount" class="form-control" min="1" max="25" value="5" required>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label for="optionsCount" class="form-label font-semibold">
+                        <i class="fa-solid fa-cubes"></i> Options per Question
+                    </label>
+                    <select name="options_count" id="optionsCount" class="form-control form-select">
+                        <option value="4" selected>4 Options (Standard)</option>
+                        <option value="3">3 Options</option>
+                        <option value="2">2 Options (True/False)</option>
+                    </select>
+                </div>
+            </div>
+
+            <!-- Custom Prompt Instructions -->
+            <div class="form-group mb-4">
+                <label for="customInstructions" class="form-label">
+                    <i class="fa-solid fa-sliders"></i> Additional AI Instructions <span class="text-muted text-xs">(Optional)</span>
+                </label>
+                <textarea name="custom_instructions" id="customInstructions" class="form-control" rows="2" placeholder="e.g. Focus on practical edge cases, avoid asking definitions, prioritize chapter 3 concepts."></textarea>
+            </div>
+
+            <!-- Submit Button -->
+            <div class="form-actions">
+                <button type="submit" id="generateSubmitBtn" class="btn btn-primary btn-block btn-lg" {% if not documents %}disabled{% endif %}>
+                    <i class="fa-solid fa-wand-magic-sparkles"></i> Generate Assessment via Ollama
+                </button>
+            </div>
+        </form>
+    </div>
+
+    <!-- AI Generation Overlay Modal -->
+    <div id="generationModal" class="modal-overlay hidden">
+        <div class="modal-card">
+            <div class="generation-spinner">
+                <div class="spinner-ring"></div>
+                <i class="fa-solid fa-brain-circuit brain-glow"></i>
+            </div>
+            <h3 class="modal-title mt-3">Synthesizing Assessment Questions</h3>
+            <p class="text-muted text-sm" id="generationStatusText">Retrieving semantic context chunks from ChromaDB...</p>
+            
+            <div class="modal-steps mt-3">
+                <div class="modal-step active" id="mStep1"><i class="fa-solid fa-check"></i> Querying vector database</div>
+                <div class="modal-step" id="mStep2"><i class="fa-solid fa-spinner fa-spin"></i> Running Ollama inference</div>
+                <div class="modal-step" id="mStep3"><i class="fa-solid fa-shield-check"></i> Validating Pydantic schema</div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{{ url_for('static', filename='js/generate.js') }}"></script>
+{% endblock %}
